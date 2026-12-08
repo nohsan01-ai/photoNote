@@ -63,7 +63,7 @@ header .btn.pri{background:light-dark(#fff,#14120f);color:var(--soil);border-col
   </div>
  </div>
  <input type="file" id="fAdd" class="vh" accept="image/*,.heic,.heif" multiple>
- <input type="file" id="fCam" class="vh" accept="image/*" capture="environment">
+ <input type="file" id="fCam" class="vh" accept="image/*">
  <input type="file" id="fZip" accept=".zip" hidden>
  <input type="file" id="fGeo" accept=".geojson,.json" hidden>
 </header>
@@ -308,7 +308,10 @@ async function addFiles(files,fix){
     if(r.lat!=null&&r.lon!=null){r.lat=+r.lat.toFixed(7);r.lon=+r.lon.toFixed(7)}else{r.lat=r.lon=null}
     if(r.alt!=null)r.alt=+r.alt.toFixed(1);if(r.acc!=null)r.acc=+r.acc.toFixed(1);if(r.dir!=null)r.dir=Math.round(r.dir);
     if(recs.some(x=>x.name===r.name&&x.dt===r.dt&&r.dt)){dup++;continue}
-    if(r.lat==null){if(fix){Object.assign(r,{lat:fix.lat,lon:fix.lon,acc:fix.acc,alt:fix.alt,src:'gps'})}else{r.src='none';noGps++}}
+    const shotT=ex.DateTimeOriginal instanceof Date?ex.DateTimeOriginal.getTime():null;
+    const fresh=lastFix&&Date.now()-lastFix.t<120000&&shotT&&Math.abs(Date.now()-shotT)<180000?lastFix:null;
+    const fx=fix||fresh;
+    if(r.lat==null){if(fx){Object.assign(r,{lat:fx.lat,lon:fx.lon,acc:fx.acc,alt:fx.alt,src:'gps'})}else{r.src='none';noGps++}}
     autoField(r);recs.push(r);added.push(r);
     try{await putImg(r.id,f)}catch(e){toast('写真の保存に失敗しました（容量不足の可能性）');}
   }
