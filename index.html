@@ -52,14 +52,9 @@ header .btn.pri{background:light-dark(#fff,#14120f);color:var(--soil);border-col
  <h1>圃場フォトノート</h1>
  <button class="btn pri" id="bCam">撮影して追加</button>
  <button class="btn" id="bAdd">写真を追加</button>
- <div class="menu" id="mOut"><button class="btn" id="bOut">書き出し・読込 ▾</button>
+ <div class="menu" id="mOut"><button class="btn" id="bOut">書き出し</button>
   <div class="pop">
    <button data-x="zip">ZIP（写真リネーム＋CSV＋GeoJSON）</button>
-   <button data-x="geojson">GeoJSON（QGIS）</button>
-   <button data-x="csv">CSV（Excel）</button>
-   <hr>
-   <button data-x="imp">ZIPを読み込む（別端末から移行）</button>
-   <button data-x="fields">圃場ポリゴン（GeoJSON）を読み込む</button>
   </div>
  </div>
  <input type="file" id="fAdd" accept="image/*,.heic,.heif" multiple hidden>
@@ -114,7 +109,7 @@ details.set summary{cursor:pointer;color:var(--mut);padding:4px 0}
   <button class="btn sm" id="bDelSel" disabled>選択を削除</button>
   <span class="stat" id="stat"></span>
  </div>
- <details class="set"><summary>詳細</summary>
+ <details class="set"><summary>初期設定</summary>
   <div class="setg">
    <label>サンプルID接頭辞<input id="sPre"></label>
    <label>要確認とする誤差（m）<input id="sAcc" type="number" min="1" step="1"></label>
@@ -429,7 +424,7 @@ async function buildZip(t,small){await needZip();const z=new JSZip();const ph=z.
   return z.generateAsync({type:'blob',compression:'STORE'},m=>toast(`ZIP作成中 ${Math.round(m.percent)}%`,60000))}
 let pend=null;
 function exp(kind){const t=targets();if(!t.length){toast('データがありません');return}pend={kind,t,file:null};
-  $('#shH').textContent=`${kind.toUpperCase()} を書き出し（${t.length} 件${sel.size?'・選択分':''}）`;
+  $('#shH').textContent=`ZIP（写真リネーム＋CSV＋GeoJSON）を書き出し（${t.length} 件${sel.size?'・選択分':''}）`;
   $('#shOpt').hidden=kind!=='zip';$('#shDone').hidden=true;$('#dShare').showModal();if(kind!=='zip')make()}
 async function make(){const {kind,t}=pend;const nm=`photonote_${stamp()}`;let blob,type;
   try{if(kind==='csv'){blob=new Blob([toCSV(t)],{type:type='text/csv'})}
@@ -441,7 +436,7 @@ async function make(){const {kind,t}=pend;const nm=`photonote_${stamp()}`;let bl
   $('#shTxt').textContent=`${pend.file.name}（${mb<.1?Math.ceil(blob.size/1024)+' KB':mb.toFixed(1)+' MB'}）`+(mb>20?'　※20MBを超えています。メールでは届かない場合があるため、Slackか縮小をおすすめします。':'');
   const canSh=!!(navigator.canShare&&navigator.canShare({files:[pend.file]}));$('#shShare').hidden=!canSh;
   $('#shOpt').hidden=true;$('#shDone').hidden=false}
-function markDone(){const now=fmtDT(new Date());for(const r of pend.t){r.exp=now;queueSave(r)}render()}
+function markDone(){const now=fmtDT(new Date());for(const r of pend.t){r.exp=now;clearTimeout(timers[r.id]);putRec(r).catch(()=>{})}render()}
 $('#shMake').onclick=make;$('#shCancel').onclick=$('#shClose').onclick=()=>$('#dShare').close();
 $('#shSave').onclick=async()=>{await download(pend.file,pend.file.name);markDone();$('#dShare').close()};
 $('#shShare').onclick=async()=>{try{await navigator.share({files:[pend.file],title:pend.file.name});markDone();$('#dShare').close()}
@@ -453,7 +448,7 @@ async function importZip(f){try{await needZip()}catch(e){toast(e.message);return
       if(p){const b=await p.async('blob');await putImg(r.id,b)}recs.push(r);await putRec(r).catch(()=>{});n++}
     sortRecs();render();fitAll();toast(`${n} 件を読み込みました`)}catch(e){toast('ZIPを読めません：'+e.message)}}
 async function loadGeo(f){try{const gj=JSON.parse(await f.text());if(setFields(gj)){await putImg('__fields',gj).catch(()=>{});let n=0;for(const r of recs){const b=r.field;autoField(r);if(r.field!==b){n++;queueSave(r)}}render();if(n)toast(`${n} 件の圃場名を判定しました`)}}catch(e){toast('GeoJSONを読めません：'+e.message)}}
-$('#bOut').onclick=e=>{e.stopPropagation();$('#mOut').classList.toggle('open')};
+$('#bOut').onclick=e=>{e.stopPropagation();exp('zip')};
 document.addEventListener('click',()=>$('#mOut').classList.remove('open'));
 $('#mOut .pop').addEventListener('click',e=>{const x=e.target.dataset.x;if(!x)return;$('#mOut').classList.remove('open');
   if(x==='imp')$('#fZip').click();else if(x==='fields')$('#fGeo').click();else exp(x)});
