@@ -54,8 +54,7 @@ header .btn.pri{background:light-dark(#fff,#14120f);color:var(--soil);border-col
 </style>
 <header>
  <h1>圃場フォトノート</h1>
- <button class="btn pri" id="bCam">撮影して追加</button>
- <label class="btn" id="bAdd" for="fAdd">写真を追加</label>
+ <label class="btn pri" id="bAdd" for="fAdd">写真処理</label>
  <span id="gps" class="gps">GPS 取得中…</span>
  <div class="menu" id="mOut"><button class="btn" id="bOut">書き出し</button>
   <div class="pop">
@@ -126,6 +125,7 @@ details.set summary{cursor:pointer;color:var(--mut);padding:4px 0}
    <button class="btn sm" id="bRefield" disabled>圃場名を再判定</button>
    <button class="btn sm" id="bWipe">全データを消去</button>
    <span class="stat" id="fInfo"></span>
+   <span class="stat">版 2026-12-08　©T.nohara</span>
   </div>
  </details>
 </div>
@@ -189,27 +189,6 @@ dialog .fg{margin:8px 0 14px}
   <div class="row" style="justify-content:flex-end"><button class="btn" id="shClose">閉じる</button><button class="btn" id="shSave">ファイルに保存</button><button class="btn pri" id="shShare">共有（Slack・メール…）</button></div></div>
 </dialog>
 <dialog id="lb"><img id="lbImg" alt=""><p id="lbTxt"></p><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm" id="lbX">閉じる</button></div></dialog>
-<style>
-.camv{position:fixed;inset:0;z-index:5000;background:#000;color:#fff;display:none}
-.camv.on{display:block}
-.camv video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
-.camtop{position:absolute;left:0;right:0;top:0;display:flex;gap:10px;align-items:center;padding:max(10px,env(safe-area-inset-top)) 12px 10px;background:linear-gradient(#000a,#0000);font-size:14px}
-.camtop .sp{flex:1}
-.camtop button{background:#fff2;border:0;color:#fff;border-radius:18px;padding:8px 16px;font-size:15px}
-.cambar{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:16px 20px max(22px,env(safe-area-inset-bottom));background:linear-gradient(#0000,#000a)}
-#shut{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:inset 0 0 0 4px #000;cursor:pointer}
-#shut:active{transform:scale(.94)}
-#shut:disabled{opacity:.5}
-#camn{font-size:15px}
-#camLast{justify-self:end;width:54px;height:54px;border-radius:8px;object-fit:cover;border:2px solid #fff;display:none}
-#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
-#flash.on{opacity:.8;transition:none}
-.camgps.ng{color:#ffb08a}
-</style>
-<div class="camv" id="camv"><video id="vid" playsinline muted autoplay></video><div id="flash"></div>
- <div class="camtop"><span class="camgps" id="camgps">GPS 取得中…</span><span id="camres"></span><span class="sp"></span><button id="camX">完了</button></div>
- <div class="cambar"><span id="camn">0 枚</span><button id="shut" aria-label="撮影"></button><img id="camLast" alt=""></div>
-</div>
 <div id="toast"></div>
 <div class="drop" id="drop">ここに写真をドロップ</div>
 
@@ -332,18 +311,18 @@ async function addFiles(files,fix,opt={}){
     const shotT=ex.DateTimeOriginal instanceof Date?ex.DateTimeOriginal.getTime():null;
     const fresh=lastFix&&Date.now()-lastFix.t<120000&&shotT&&Math.abs(Date.now()-shotT)<180000?lastFix:null;
     const fx=fix||fresh;
-    if(fix&&fix.force)r.lat=null;
-    if(opt.cam)r.cam=true;
+    if(!fix&&fresh&&r.lat==null)r.cam=true;
     if(r.lat==null){if(fx){Object.assign(r,{lat:fx.lat,lon:fx.lon,acc:fx.acc,alt:fx.alt,src:'gps'})}else{r.src='none';noGps++}}
     autoField(r);recs.push(r);added.push(r);
-    try{await putImg(r.id,f)}catch(e){toast('写真の保存に失敗しました（容量不足の可能性）');}
+    let fb=f;if(r.cam&&r.src==='gps')fb=await embedGPS(f,{lat:r.lat,lon:r.lon,acc:r.acc,alt:r.alt});
+    try{await putImg(r.id,fb)}catch(e){toast('写真の保存に失敗しました（容量不足の可能性）');}
   }
   sortRecs();assignIds(added.slice().sort((a,b)=>(a.dt||'').localeCompare(b.dt||'')));
   for(const r of added)await putRec(r).catch(()=>{});
   render();if(!opt.quiet)fitAll();
   if(!opt.quiet)toast(`${added.length} 件追加`+(dup?`（重複 ${dup} 件は除外）`:''));
   const h=$('#hint');
-  if(noGps){h.innerHTML=`<b>${noGps} 件に位置情報がありません。</b> iPhoneでは写真ライブラリから選ぶと位置情報が外されます。現地では「撮影して追加」を使ってください（撮影と同時に端末GPSを記録）。読み込み済みの写真は、各カードの「現在地」か「地図で指定」で位置を付けられます。 <button class="btn sm" id="hintX">閉じる</button>`;h.classList.add('on')}
+  if(noGps){h.innerHTML=`<b>${noGps} 件に位置情報がありません。</b> iPhoneでは写真ライブラリから選ぶと位置情報が外されます。現地では「写真処理」→「写真を撮る」で撮ってください（撮影時の端末GPSを記録）。読み込み済みの写真は、各カードの「現在地」か「地図で指定」で位置を付けられます。 <button class="btn sm" id="hintX">閉じる</button>`;h.classList.add('on')}
 }
 
 /* ---------- 表示 ---------- */
@@ -374,7 +353,7 @@ function card(r){return `<article class="card${sel.has(r.id)?' sel':''}" id="c-$
  <button class="del" data-a="del" aria-label="削除" title="削除">×</button></article>`}
 function render(){
   const v=view();const L2=$('#list');
-  L2.innerHTML=v.length?v.map(card).join(''):(recs.length?'<div class="empty"><b>該当なし</b>検索条件を変えてください</div>':'<div class="empty"><b>写真を追加してください</b>「写真を追加」またはここへドラッグ＆ドロップ。iPhoneで撮った写真の位置情報（EXIF）を読み取り、地図に置きます。HEICも読めます。</div>');
+  L2.innerHTML=v.length?v.map(card).join(''):(recs.length?'<div class="empty"><b>該当なし</b>検索条件を変えてください</div>':'<div class="empty"><b>写真を追加してください</b>「写真処理」から撮影・選択、またはここへドラッグ＆ドロップ。iPhoneで撮った写真の位置情報（EXIF）を読み取り、地図に置きます。HEICも読めます。</div>');
   L2.querySelectorAll('img[data-id]').forEach(i=>io.observe(i));
   const g=recs.filter(r=>r.lat!=null).length,w=recs.filter(r=>r.lat==null||(r.acc!=null&&r.acc>S.acc)).length;
   const ne=recs.filter(r=>!r.exp).length;
@@ -426,42 +405,22 @@ function startGPS(){if(!navigator.geolocation||fixWatch!=null)return;
    {enableHighAccuracy:true,maximumAge:0,timeout:30000})}
 function stopGPS(){if(fixWatch!=null){navigator.geolocation.clearWatch(fixWatch);fixWatch=null}}
 document.addEventListener('visibilitychange',()=>{document.visibilityState==='visible'?startGPS():stopGPS()});
-/* ---------- アプリ内カメラ（getUserMedia）---------- */
-let stream=null,camCount=0,pexP;
-const needPiexif=()=>pexP||(pexP=loadScript('https://cdn.jsdelivr.net/npm/piexifjs@1.0.6/piexif.js'));
-function updCamGps(){const g=$('#camgps');if(!lastFix||Date.now()-lastFix.t>120000){g.textContent='GPS 取得中…';g.classList.add('ng');return}
-  g.textContent=`GPS ±${Math.round(lastFix.acc)} m`;g.classList.toggle('ng',lastFix.acc>S.acc)}
-let camTimer=null;
-async function openCam(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('この端末・ブラウザではカメラを使えません');return}
-  startGPS();needPiexif().catch(()=>{});
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4032},height:{ideal:3024}}})}
-  catch(e){toast('カメラを起動できません：'+(e.name==='NotAllowedError'?'カメラの使用が許可されていません':e.message),6000);return}
-  const v=$('#vid');v.srcObject=stream;$('#camv').classList.add('on');camCount=0;$('#camn').textContent='0 枚';$('#camLast').style.display='none';
-  try{await v.play()}catch(e){}
-  const showRes=()=>{if(v.videoWidth)$('#camres').textContent=`${v.videoWidth}×${v.videoHeight}`};v.onloadedmetadata=showRes;showRes();
-  updCamGps();camTimer=setInterval(updCamGps,1000)}
-function closeCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('#vid').srcObject=null;$('#camv').classList.remove('on');clearInterval(camTimer);
-  if(camCount)toast(`${camCount} 枚追加しました`)}
+/* ---------- 撮ったばかりの写真にGPSをEXIFで埋め込む ---------- */
+let pexP;const needPiexif=()=>pexP||(pexP=loadScript('https://cdn.jsdelivr.net/npm/piexifjs@1.0.6/piexif.js'));
 const rat=(v,d=1)=>[Math.round(v*d),d];
 function dms(v){v=Math.abs(v);const d=Math.floor(v),mf=(v-d)*60,m=Math.floor(mf),sx=(mf-m)*60;return [[d,1],[m,1],rat(sx,1000)]}
-function exifStr(d){return `${d.getFullYear()}:${p2(d.getMonth()+1)}:${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`}
-async function shoot(){const v=$('#vid');const w=v.videoWidth,h=v.videoHeight;if(!w)return;
-  $('#shut').disabled=true;const fl=$('#flash');fl.classList.add('on');setTimeout(()=>fl.classList.remove('on'),60);
-  const now=new Date();const fix=lastFix&&Date.now()-lastFix.t<120000?{...lastFix,force:true}:null;
-  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(v,0,0,w,h);
-  let url=c.toDataURL('image/jpeg',.92);
-  try{await needPiexif();
-    const ex={'0th':{[piexif.ImageIFD.Software]:'PhotoNote',[piexif.ImageIFD.DateTime]:exifStr(now)},'Exif':{[piexif.ExifIFD.DateTimeOriginal]:exifStr(now)},'GPS':{}};
-    if(fix){const G=piexif.GPSIFD;ex.GPS={[G.GPSVersionID]:[2,3,0,0],[G.GPSLatitudeRef]:fix.lat>=0?'N':'S',[G.GPSLatitude]:dms(fix.lat),[G.GPSLongitudeRef]:fix.lon>=0?'E':'W',[G.GPSLongitude]:dms(fix.lon),[G.GPSHPositioningError]:rat(fix.acc,10),[G.GPSMapDatum]:'WGS-84'};
-      if(fix.alt!=null){ex.GPS[G.GPSAltitudeRef]=fix.alt<0?1:0;ex.GPS[G.GPSAltitude]=rat(Math.abs(fix.alt),100)}}
-    url=piexif.insert(piexif.dump(ex),url)}catch(e){}
-  const bin=atob(url.split(',')[1]);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-  const f=new File([u8],`IMG_${exifStr(now).replace(/[: ]/g,'')}_${p2(now.getMilliseconds()%100)}.jpg`,{type:'image/jpeg',lastModified:now.getTime()});
-  const before=recs.length;await addFiles([f],fix,{cam:true,quiet:true});
-  if(recs.length>before){camCount++;$('#camn').textContent=`${camCount} 枚`;const L=$('#camLast');L.src=url;L.style.display='block'}
-  $('#shut').disabled=false}
-$('#bCam').onclick=openCam;$('#camX').onclick=closeCam;$('#shut').onclick=shoot;
+const toDataURL=b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b)});
+async function embedGPS(file,fx){
+  if(!/jpe?g/i.test(file.type)&&!/\.jpe?g$/i.test(file.name))return file;
+  try{await needPiexif();let url=await toDataURL(file);url=url.replace(/^data:[^;]*;/,'data:image/jpeg;');
+    let ex;try{ex=piexif.load(url)}catch(e){ex={}}ex['0th']=ex['0th']||{};ex.Exif=ex.Exif||{};const G=piexif.GPSIFD;
+    ex.GPS={[G.GPSVersionID]:[2,3,0,0],[G.GPSLatitudeRef]:fx.lat>=0?'N':'S',[G.GPSLatitude]:dms(fx.lat),[G.GPSLongitudeRef]:fx.lon>=0?'E':'W',[G.GPSLongitude]:dms(fx.lon),[G.GPSMapDatum]:'WGS-84'};
+    if(fx.acc!=null)ex.GPS[G.GPSHPositioningError]=rat(fx.acc,10);
+    if(fx.alt!=null){ex.GPS[G.GPSAltitudeRef]=fx.alt<0?1:0;ex.GPS[G.GPSAltitude]=rat(Math.abs(fx.alt),100)}
+    delete ex.thumbnail;delete ex['1st'];
+    const out=piexif.insert(piexif.dump(ex),url);const bin=atob(out.split(',')[1]);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    return new File([u8],file.name||'photo.jpg',{type:'image/jpeg',lastModified:file.lastModified||Date.now()})}
+  catch(e){return file}}
 
 /* ---------- 写真アプリへ保存（共有シート →「画像を保存」）---------- */
 $('#bSavePh').onclick=async()=>{
