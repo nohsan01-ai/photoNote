@@ -39,6 +39,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <style>
 header{position:sticky;top:0;z-index:1000;background:var(--soil);color:light-dark(#fff,#14120f);padding:10px max(2vw,12px);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 header h1{font-size:19px;margin:0 auto 0 0;letter-spacing:.02em}
+header label.btn{display:inline-flex;align-items:center;-webkit-user-select:none;user-select:none}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.gps{font-size:12px;opacity:.85;white-space:nowrap}
+.gps.ng{color:#ffb08a;opacity:1}
 header .btn{background:transparent;border-color:light-dark(#ffffff66,#14120f55);color:inherit}
 header .btn.pri{background:light-dark(#fff,#14120f);color:var(--soil);border-color:transparent}
 .menu{position:relative}
@@ -50,15 +54,16 @@ header .btn.pri{background:light-dark(#fff,#14120f);color:var(--soil);border-col
 </style>
 <header>
  <h1>圃場フォトノート</h1>
- <button class="btn pri" id="bCam">撮影して追加</button>
- <button class="btn" id="bAdd">写真を追加</button>
+ <label class="btn pri" id="bCam" for="fCam">撮影して追加</label>
+ <label class="btn" id="bAdd" for="fAdd">写真を追加</label>
+ <span id="gps" class="gps">GPS 取得中…</span>
  <div class="menu" id="mOut"><button class="btn" id="bOut">書き出し</button>
   <div class="pop">
    <button data-x="zip">ZIP（写真リネーム＋CSV＋GeoJSON）</button>
   </div>
  </div>
- <input type="file" id="fAdd" accept="image/*,.heic,.heif" multiple hidden>
- <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+ <input type="file" id="fAdd" class="vh" accept="image/*,.heic,.heif" multiple>
+ <input type="file" id="fCam" class="vh" accept="image/*" capture="environment">
  <input type="file" id="fZip" accept=".zip" hidden>
  <input type="file" id="fGeo" accept=".geojson,.json" hidden>
 </header>
@@ -385,15 +390,19 @@ $('#dBulk').addEventListener('close',()=>{if($('#dBulk').returnValue!=='ok')retu
 $('#bDelSel').onclick=async()=>{if(!confirm(`選択した ${sel.size} 件を削除しますか？`))return;for(const id of sel)await delRec(id);recs=recs.filter(r=>!sel.has(r.id));sel.clear();render()};
 
 /* ---------- 追加・撮影 ---------- */
-$('#bAdd').onclick=()=>$('#fAdd').click();
 $('#fAdd').onchange=e=>{addFiles(e.target.files);e.target.value=''};
-$('#bCam').onclick=()=>{lastFix=null;
-  if(navigator.geolocation){if(fixWatch!=null)navigator.geolocation.clearWatch(fixWatch);
-    fixWatch=navigator.geolocation.watchPosition(p=>{const k=p.coords;if(!lastFix||k.accuracy<=lastFix.acc||Date.now()-lastFix.t>15000)lastFix={lat:+k.latitude.toFixed(7),lon:+k.longitude.toFixed(7),acc:+k.accuracy.toFixed(1),alt:k.altitude!=null?+k.altitude.toFixed(1):null,t:Date.now()}},()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:60000})}
-  $('#fCam').click()};
-$('#fCam').onchange=async e=>{const fs=e.target.files;e.target.value='';const fix=lastFix&&Date.now()-lastFix.t<120000?lastFix:null;
-  if(fixWatch!=null){navigator.geolocation.clearWatch(fixWatch);fixWatch=null}
-  if(fs&&fs.length)await addFiles(fs,fix);if(!fix)toast('端末GPSを取得できませんでした。「現在地」または「地図で指定」で付けてください',5000)};
+/* GPS は画面表示中ずっと測位し、撮影時はその最新値を使う（カメラ起動と許可確認が干渉しないように） */
+function startGPS(){if(!navigator.geolocation||fixWatch!=null)return;
+  fixWatch=navigator.geolocation.watchPosition(p=>{const k=p.coords;
+    lastFix={lat:+k.latitude.toFixed(7),lon:+k.longitude.toFixed(7),acc:+k.accuracy.toFixed(1),alt:k.altitude!=null?+k.altitude.toFixed(1):null,t:Date.now()};
+    const g=$('#gps');g.textContent=`GPS ±${Math.round(lastFix.acc)} m`;g.classList.toggle('ng',lastFix.acc>S.acc)},
+   err=>{const g=$('#gps');g.textContent=err.code===1?'GPS 許可なし':'GPS 取得できず';g.classList.add('ng');if(err.code===1){navigator.geolocation.clearWatch(fixWatch);fixWatch=null}},
+   {enableHighAccuracy:true,maximumAge:0,timeout:30000})}
+function stopGPS(){if(fixWatch!=null){navigator.geolocation.clearWatch(fixWatch);fixWatch=null}}
+document.addEventListener('visibilitychange',()=>{document.visibilityState==='visible'?startGPS():stopGPS()});
+$('#fCam').onchange=async e=>{const fs=[...(e.target.files||[])];e.target.value='';if(!fs.length)return;
+  const fix=lastFix&&Date.now()-lastFix.t<120000?lastFix:null;
+  await addFiles(fs,fix);if(!fix)toast('端末GPSを取得できませんでした。「現在地」または「地図で指定」で付けてください',5000);startGPS()};
 const dz=$('#drop');let dc=0;
 addEventListener('dragenter',e=>{if([...e.dataTransfer.types].includes('Files')){dc++;dz.classList.add('on')}});
 addEventListener('dragleave',()=>{if(--dc<=0){dc=0;dz.classList.remove('on')}});
@@ -481,6 +490,7 @@ if(!window.exifr)toast('EXIF読み取りライブラリを読み込めません�
   const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
   if(ios&&!standalone&&!$('#hint').classList.contains('on')){$('#hint').innerHTML='<b>iPhoneではホーム画面に追加して使ってください。</b> Safariのままだと、しばらく開かないと端末内のデータが消されることがあります（共有ボタン →「ホーム画面に追加」）。記録したら「書き出し」→ ZIP →「共有」でSlackかメールに送るのが確実です。 <button class="btn sm" id="hintX">閉じる</button>';$('#hint').classList.add('on')}
+  startGPS();
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 })();
 }
