@@ -50,13 +50,13 @@ header .btn.pri{background:light-dark(#fff,#14120f);color:var(--soil);border-col
 </style>
 <header>
  <h1>圃場フォトノート</h1>
- <button class="btn pri" id="bAdd">写真を追加</button>
- <button class="btn" id="bCam">撮影して追加</button>
+ <button class="btn pri" id="bCam">撮影して追加</button>
+ <button class="btn" id="bAdd">写真を追加</button>
  <div class="menu" id="mOut"><button class="btn" id="bOut">書き出し・読込 ▾</button>
   <div class="pop">
-   <button data-x="csv">CSV（Excel用）</button>
-   <button data-x="geojson">GeoJSON（QGIS等）</button>
    <button data-x="zip">ZIP（写真リネーム＋CSV＋GeoJSON）</button>
+   <button data-x="geojson">GeoJSON（QGIS）</button>
+   <button data-x="csv">CSV（Excel）</button>
    <hr>
    <button data-x="imp">ZIPを読み込む（別端末から移行）</button>
    <button data-x="fields">圃場ポリゴン（GeoJSON）を読み込む</button>
@@ -104,8 +104,8 @@ details.set summary{cursor:pointer;color:var(--mut);padding:4px 0}
 </style>
 <div class="tools">
  <div class="row">
-  <input type="search" id="q" placeholder="検索（ID・圃場・作物・メモ…）">
-  <select id="fc"><option value="">区分：すべて</option></select>
+  <input type="search" id="q" placeholder="検索（ID・圃場・作物・撮影者・メモ…）">
+  <select id="fc"><option value="">撮影区分：すべて</option></select>
   <select id="ff"><option value="">位置：すべて</option><option value="none">位置なし</option><option value="low">要確認（誤差大）</option></select>
  </div>
  <div class="row">
@@ -114,11 +114,11 @@ details.set summary{cursor:pointer;color:var(--mut);padding:4px 0}
   <button class="btn sm" id="bDelSel" disabled>選択を削除</button>
   <span class="stat" id="stat"></span>
  </div>
- <details class="set"><summary>設定</summary>
+ <details class="set"><summary>詳細</summary>
   <div class="setg">
    <label>サンプルID接頭辞<input id="sPre"></label>
    <label>要確認とする誤差（m）<input id="sAcc" type="number" min="1" step="1"></label>
-   <label>既定の担当者<input id="sPer"></label>
+   <label>既定の撮影者<input id="sPer"></label>
    <label>圃場名に使う属性<select id="sKey"><option value="">（圃場未読込）</option></select></label>
   </div>
   <div class="row">
@@ -149,6 +149,7 @@ details.set summary{cursor:pointer;color:var(--mut);padding:4px 0}
 .fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
 .fg label{display:grid;gap:2px;font-size:12px;color:var(--mut)}
 .fg input,.fg select{padding:5px 8px}
+
 .card textarea{margin-top:6px;min-height:52px;resize:vertical;padding:6px 8px}
 .del{position:absolute;right:8px;top:8px;border:0;background:none;color:var(--mut);cursor:pointer;font-size:18px;width:32px;height:32px;border-radius:6px}
 .del:hover{background:var(--bg);color:var(--warn)}
@@ -190,7 +191,8 @@ dialog .fg{margin:8px 0 14px}
 <dialog id="lb"><img id="lbImg" alt=""><p id="lbTxt"></p><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm" id="lbX">閉じる</button></div></dialog>
 <div id="toast"></div>
 <div class="drop" id="drop">ここに写真をドロップ</div>
-<datalist id="dlField"></datalist><datalist id="dlCrop"></datalist><datalist id="dlStage"></datalist><datalist id="dlPer"></datalist>
+
+<datalist id="dlField"></datalist><datalist id="dlCrop"></datalist><datalist id="dlPer"></datalist>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
@@ -198,10 +200,11 @@ dialog .fg{margin:8px 0 14px}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CATS=['土壌採取','病害','虫害','生理障害','雑草','生育調査','その他'];
-const CATC={'土壌採取':'#8a5a2b','病害':'#c0392b','虫害':'#c98200','生理障害':'#7b4fa0','雑草':'#2f8f46','生育調査':'#1f6fb2','その他':'#6b6b6b'};
-const FORM=[['cat','区分'],['field','圃場名','dlField'],['crop','作物','dlCrop'],['stage','生育ステージ','dlStage'],['depth','採取深さ(cm)'],['person','担当者','dlPer'],['tags','タグ']];
-const COLS=[['sid','サンプルID'],['dt','撮影日時'],['lat','緯度'],['lon','経度'],['alt','標高m'],['acc','測位誤差m'],['dir','撮影方位'],['src','位置ソース'],['field','圃場名'],['cat','区分'],['crop','作物'],['stage','生育ステージ'],['depth','採取深さcm'],['person','担当者'],['tags','タグ'],['note','メモ'],['model','機種'],['name','元ファイル名'],['out','出力ファイル名']];
+const CATS=['土壌採取','病害虫','生理障害','生育・収量調査','作業風景','雑草','その他'];
+const CATC={'土壌採取':'#8a5a2b','病害虫':'#c0392b','生理障害':'#7b4fa0','生育・収量調査':'#1f6fb2','作業風景':'#c98200','雑草':'#2f8f46','その他':'#6b6b6b'};
+const CATOLD={'病害':'病害虫','虫害':'病害虫','生育調査':'生育・収量調査'};
+const FORM=[['cat','撮影区分'],['field','圃場名','dlField'],['crop','現作物名','dlCrop'],['person','撮影者','dlPer']];
+const COLS=[['sid','サンプルID'],['dt','撮影日時'],['lat','緯度'],['lon','経度'],['alt','標高m'],['acc','測位誤差m'],['dir','撮影方位'],['src','位置ソース'],['field','圃場名'],['cat','撮影区分'],['crop','現作物名'],['person','撮影者'],['note','メモ'],['model','機種'],['name','元ファイル名'],['out','出力ファイル名']];
 const SRC={exif:'写真EXIF',gps:'端末GPS',manual:'地図指定',none:'なし'};
 
 let recs=[],urls={},mem={},fields=null,fieldRaw=null,sel=new Set(),pickId=null,db=null,fixWatch=null,lastFix=null;
@@ -226,6 +229,7 @@ const num=v=>(typeof v==='number'&&isFinite(v))?v:null;
 const p2=n=>String(n).padStart(2,'0');
 function fmtDT(d){if(!(d instanceof Date)||isNaN(d))return '';return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`}
 const get=id=>recs.find(r=>r.id===id);
+
 const sortRecs=()=>recs.sort((a,b)=>(a.dt||'9').localeCompare(b.dt||'9')||a.name.localeCompare(b.name));
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('読み込み失敗: '+src));document.head.append(s)})}
 let heicP,zipP;
@@ -300,7 +304,7 @@ async function addFiles(files,fix){
     let ex={};try{ex=(window.exifr&&await exifr.parse(f,{tiff:true,exif:true,gps:true,xmp:false,icc:false,iptc:false,jfif:false}))||{}}catch(e){}
     const d=ex.DateTimeOriginal||ex.CreateDate||ex.DateTime||(f.lastModified?new Date(f.lastModified):null);
     const r={id:uid(),name:f.name||'photo.jpg',dt:fmtDT(d),lat:num(ex.latitude),lon:num(ex.longitude),alt:num(ex.GPSAltitude),acc:num(ex.GPSHPositioningError),dir:num(ex.GPSImgDirection),
-      src:'exif',sid:'',field:'',fieldAuto:false,cat:S.cat,crop:'',stage:'',depth:'',person:S.person,tags:'',note:'',model:[ex.Make,ex.Model].filter(Boolean).join(' ')};
+      src:'exif',sid:'',field:'',fieldAuto:false,cat:S.cat,crop:'',person:S.person,note:'',model:[ex.Make,ex.Model].filter(Boolean).join(' ')};
     if(r.lat!=null&&r.lon!=null){r.lat=+r.lat.toFixed(7);r.lon=+r.lon.toFixed(7)}else{r.lat=r.lon=null}
     if(r.alt!=null)r.alt=+r.alt.toFixed(1);if(r.acc!=null)r.acc=+r.acc.toFixed(1);if(r.dir!=null)r.dir=Math.round(r.dir);
     if(recs.some(x=>x.name===r.name&&x.dt===r.dt&&r.dt)){dup++;continue}
@@ -326,7 +330,7 @@ async function thumb(img){const id=img.dataset.id;if(urls[id]){img.src=urls[id];
   urls[id]=u;img.src=u;
 }
 function view(){const q=$('#q').value.trim().toLowerCase(),c=$('#fc').value,f=$('#ff').value;
-  return recs.filter(r=>(!c||r.cat===c)&&(!f||(f==='none'?r.lat==null:(r.lat==null||(r.acc!=null&&r.acc>S.acc))))&&(!q||[r.sid,r.field,r.crop,r.stage,r.tags,r.note,r.person,r.name,r.cat].join(' ').toLowerCase().includes(q)))}
+  return recs.filter(r=>(!c||r.cat===c)&&(!f||(f==='none'?r.lat==null:(r.lat==null||(r.acc!=null&&r.acc>S.acc))))&&(!q||[r.sid,r.field,r.crop,r.note,r.person,r.name,r.cat].join(' ').toLowerCase().includes(q)))}
 function posHTML(r){
   if(r.lat==null)return `<span class="w">位置なし</span>`;
   const accW=r.acc!=null&&r.acc>S.acc;
@@ -334,7 +338,7 @@ function posHTML(r){
 }
 function field(k,lab,dl,r){const v=r[k]??'';
   if(k==='cat')return `<label>${lab}<select data-k="cat">${CATS.map(c=>`<option ${c===v?'selected':''}>${c}</option>`).join('')}</select></label>`;
-  return `<label>${lab}<input data-k="${k}" value="${esc(v)}" ${dl?`list="${dl}"`:''} ${k==='depth'?'inputmode="decimal"':''}></label>`}
+  return `<label>${lab}<input data-k="${k}" value="${esc(v)}" ${dl?`list="${dl}"`:''}></label>`}
 function card(r){return `<article class="card${sel.has(r.id)?' sel':''}" id="c-${r.id}" data-id="${r.id}">
  <div class="thb"><img data-id="${r.id}" data-a="view" alt="${esc(r.name)}"><input type="checkbox" class="pick" ${sel.has(r.id)?'checked':''} aria-label="選択"></div>
  <div><div class="hd"><input class="sid" data-k="sid" value="${esc(r.sid)}" aria-label="サンプルID"><span class="tag" style="background:${CATC[r.cat]||'#666'}">${esc(r.cat)}</span><span class="dt">${esc(r.dt||'日時不明')}</span></div>
@@ -351,7 +355,7 @@ function render(){
   $('#stat').innerHTML=`全 <b>${recs.length}</b> 件／位置あり <b>${g}</b>`+(w?`／<span class="w">要確認 ${w}</span>`:'')+(ne&&recs.length?`／<span class="w">未書き出し ${ne}</span>`:'')+(sel.size?`／選択 <b>${sel.size}</b>`:'');
   $('#bBulk').disabled=$('#bDelSel').disabled=!sel.size;
   $('#selAll').checked=v.length>0&&v.every(r=>sel.has(r.id));
-  for(const [id,k] of [['dlField','field'],['dlCrop','crop'],['dlStage','stage'],['dlPer','person']])
+  for(const [id,k] of [['dlField','field'],['dlCrop','crop'],['dlPer','person']])
     $('#'+id).innerHTML=[...new Set(recs.map(r=>r[k]).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
   drawMarkers();
 }
@@ -445,7 +449,7 @@ $('#shShare').onclick=async()=>{try{await navigator.share({files:[pend.file],tit
 async function importZip(f){try{await needZip()}catch(e){toast(e.message);return}
   try{const z=await JSZip.loadAsync(f);const j=z.file('records.json');if(!j){toast('records.json がありません（このアプリで書き出したZIPを選んでください）');return}
     const arr=JSON.parse(await j.async('string'));let n=0;
-    for(const r0 of arr){if(recs.some(x=>x.name===r0.name&&x.dt===r0.dt&&x.sid===r0.sid))continue;const r={...r0,id:uid()};const p=z.file('photos/'+r0.out);
+    for(const r0 of arr){if(recs.some(x=>x.name===r0.name&&x.dt===r0.dt&&x.sid===r0.sid))continue;const r={...r0,id:uid()};if(!CATS.includes(r.cat))r.cat=CATOLD[r.cat]||'その他';const p=z.file('photos/'+r0.out);
       if(p){const b=await p.async('blob');await putImg(r.id,b)}recs.push(r);await putRec(r).catch(()=>{});n++}
     sortRecs();render();fitAll();toast(`${n} 件を読み込みました`)}catch(e){toast('ZIPを読めません：'+e.message)}}
 async function loadGeo(f){try{const gj=JSON.parse(await f.text());if(setFields(gj)){await putImg('__fields',gj).catch(()=>{});let n=0;for(const r of recs){const b=r.field;autoField(r);if(r.field!==b){n++;queueSave(r)}}render();if(n)toast(`${n} 件の圃場名を判定しました`)}}catch(e){toast('GeoJSONを読めません：'+e.message)}}
@@ -476,6 +480,8 @@ if(!window.exifr)toast('EXIF読み取りライブラリを読み込めません�
 (async()=>{
   try{db=await openDB();recs=await tx('rec','readonly',s=>s.getAll())||[];const gj=await getImg('__fields');if(gj)setFields(gj,true)}
   catch(e){db=null;toast('この端末では保存できません。閉じる前にZIPで書き出してください',6000)}
+  for(const r of recs)if(CATOLD[r.cat]||!CATS.includes(r.cat)){r.cat=CATOLD[r.cat]||'その他';putRec(r).catch(()=>{})}
+  if(!CATS.includes(S.cat)){S.cat=CATOLD[S.cat]||'土壌採取';saveS()}
   sortRecs();render();fitAll();
   const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
