@@ -380,10 +380,26 @@ list.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(
   if(a==='del'){if(!confirm(`${r.sid} を削除しますか？`))return;await delRec(r.id);recs=recs.filter(x=>x!==r);sel.delete(r.id);render()}
   if(a==='pick')startPick(r.id);
   if(a==='zoom'&&map){map.setView([r.lat,r.lon],18)}
-  if(a==='here'){if(!navigator.geolocation){toast('この端末では位置を取得できません');return}toast('現在地を取得中…',20000);
-    navigator.geolocation.getCurrentPosition(p=>{const k=p.coords;Object.assign(r,{lat:+k.latitude.toFixed(7),lon:+k.longitude.toFixed(7),acc:+k.accuracy.toFixed(1),alt:k.altitude!=null?+k.altitude.toFixed(1):null,src:'gps'});autoField(r);queueSave(r);render();focusCard(r.id);toast(`現在地を付与（±${r.acc} m）`)},
-      err=>toast('位置を取得できません：'+err.message),{enableHighAccuracy:true,timeout:20000,maximumAge:0})}
+  if(a==='here')hereFix(r);
 });
+/* 「現在地」：画面表示中に測位している最新値を優先し、無ければ取得。高精度で失敗したら直近値→低精度で再試行 */
+function applyFix(r,f,msg){Object.assign(r,{lat:f.lat,lon:f.lon,acc:f.acc,alt:f.alt,src:'gps'});autoField(r);queueSave(r);render();focusCard(r.id);toast(`${msg||'現在地を付与'}（±${r.acc} m）`)}
+const toFix=p=>{const k=p.coords;return{lat:+k.latitude.toFixed(7),lon:+k.longitude.toFixed(7),acc:+k.accuracy.toFixed(1),alt:k.altitude!=null?+k.altitude.toFixed(1):null,t:Date.now()}};
+const DENY_MSG='位置情報が許可されていません。iPhoneの「設定→プライバシーとセキュリティ→位置情報サービス」をオン、その中の「Safari Webサイト」を「このAppの使用中」（正確な位置：オン）にし、Safariのアドレスバー左「ぁあ」→「Webサイトの設定」→「位置情報」を「許可」にしてから再読み込みしてください。';
+function hereFix(r){
+  if(!navigator.geolocation){toast('この端末では位置を取得できません');return}
+  if(!window.isSecureContext){toast('https のページで開いてください（位置情報は https でのみ使えます）',8000);return}
+  if(lastFix&&Date.now()-lastFix.t<15000&&lastFix.acc<=Math.max(S.acc||10,30)){applyFix(r,lastFix);return}
+  toast('現在地を取得中…',30000);
+  navigator.geolocation.getCurrentPosition(p=>{const f=toFix(p);lastFix=f;applyFix(r,f)},err=>{
+    if(err.code===1){toast(DENY_MSG,20000);const g=$('#gps');if(g){g.textContent='GPS 許可なし';g.classList.add('ng')}return}
+    if(lastFix&&Date.now()-lastFix.t<120000){applyFix(r,lastFix,'直近の測位値を付与');return}
+    navigator.geolocation.getCurrentPosition(p=>{const f=toFix(p);lastFix=f;applyFix(r,f,'現在地（低精度）を付与')},
+      e2=>toast(e2.code===1?DENY_MSG:`位置を取得できません（${e2.code===3?'時間切れ':e2.message||'測位不可'}）。屋外で再試行するか「地図で指定」を使ってください。`,12000),
+      {enableHighAccuracy:false,timeout:20000,maximumAge:60000});
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
+  startGPS();
+}
 
 /* ---------- 一括入力・選択 ---------- */
 $('#selAll').addEventListener('change',e=>{for(const r of view())e.target.checked?sel.add(r.id):sel.delete(r.id);render()});
