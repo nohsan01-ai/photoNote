@@ -102,7 +102,7 @@ details.set summary{cursor:pointer;color:var(--mut);padding:4px 0}
 </style>
 <div class="tools">
  <div class="row">
-  <input type="search" id="q" placeholder="検索（ID・圃場・作物・撮影者・メモ…）">
+  <input type="search" id="q" placeholder="検索（ID・作物・撮影者・メモ…）">
   <select id="fc"><option value="">撮影区分：すべて</option></select>
   <select id="ff"><option value="">位置：すべて</option><option value="none">位置なし</option><option value="low">要確認（誤差大）</option></select>
  </div>
@@ -118,14 +118,12 @@ details.set summary{cursor:pointer;color:var(--mut);padding:4px 0}
    <label>サンプルID接頭辞<input id="sPre"></label>
    <label>要確認とする誤差（m）<input id="sAcc" type="number" min="1" step="1"></label>
    <label>既定の撮影者<input id="sPer"></label>
-   <label>圃場名に使う属性<select id="sKey"><option value="">（圃場未読込）</option></select></label>
   </div>
   <div class="row">
    <button class="btn sm" id="bRenum">IDを撮影順に振り直す</button>
-   <button class="btn sm" id="bRefield" disabled>圃場名を再判定</button>
    <button class="btn sm" id="bWipe">全データを消去</button>
    <span class="stat" id="fInfo"></span>
-   <span class="stat">版 2026-12-08　©T.nohara</span>
+   <span class="stat">版 2026-12-09　©T.nohara</span>
   </div>
  </details>
 </div>
@@ -192,7 +190,7 @@ dialog .fg{margin:8px 0 14px}
 <div id="toast"></div>
 <div class="drop" id="drop">ここに写真をドロップ</div>
 
-<datalist id="dlField"></datalist><datalist id="dlCrop"></datalist><datalist id="dlPer"></datalist>
+<datalist id="dlCrop"></datalist><datalist id="dlPer"></datalist>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
@@ -203,8 +201,8 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const CATS=['土壌採取','病害虫','生理障害','生育・収量調査','作業風景','雑草','その他'];
 const CATC={'土壌採取':'#8a5a2b','病害虫':'#c0392b','生理障害':'#7b4fa0','生育・収量調査':'#1f6fb2','作業風景':'#c98200','雑草':'#2f8f46','その他':'#6b6b6b'};
 const CATOLD={'病害':'病害虫','虫害':'病害虫','生育調査':'生育・収量調査'};
-const FORM=[['cat','撮影区分'],['field','圃場名','dlField'],['crop','現作物名','dlCrop'],['person','撮影者','dlPer']];
-const COLS=[['sid','サンプルID'],['dt','撮影日時'],['lat','緯度'],['lon','経度'],['alt','標高m'],['acc','測位誤差m'],['dir','撮影方位'],['src','位置ソース'],['field','圃場名'],['cat','撮影区分'],['crop','現作物名'],['person','撮影者'],['note','メモ'],['model','機種'],['name','元ファイル名'],['out','出力ファイル名']];
+const FORM=[['cat','撮影区分'],['crop','現作物名','dlCrop'],['person','撮影者','dlPer']];
+const COLS=[['sid','サンプルID'],['dt','撮影日時'],['lat','緯度'],['lon','経度'],['alt','標高m'],['acc','測位誤差m'],['dir','撮影方位'],['src','位置ソース'],['cat','撮影区分'],['crop','現作物名'],['person','撮影者'],['note','メモ'],['model','機種'],['name','元ファイル名'],['out','出力ファイル名']];
 const SRC={exif:'写真EXIF',gps:'端末GPS',manual:'地図指定',none:'なし'};
 
 let recs=[],urls={},mem={},fields=null,fieldRaw=null,sel=new Set(),pickId=null,db=null,fixWatch=null,lastFix=null;
@@ -260,16 +258,16 @@ function parseFields(gj){
   return {list:out,keys:[...keys]};
 }
 function findField(lon,lat){if(!fields)return null;for(const f of fields.list){const b=f.b;if(lon<b[0]||lon>b[2]||lat<b[1]||lat>b[3])continue;if(f.polys.some(p=>inPoly(lon,lat,p)))return f}return null}
-function autoField(r,force){if(!fields||r.lat==null||!S.fieldKey)return;if(r.field&&!r.fieldAuto&&!force)return;
+function autoField(r,force){return;   // 圃場名は廃止（2026-12-09）
+  if(!fields||r.lat==null||!S.fieldKey)return;if(r.field&&!r.fieldAuto&&!force)return;
   const f=findField(r.lon,r.lat);const v=f?String(f.pr[S.fieldKey]??''):'';if(v||r.fieldAuto){r.field=v;r.fieldAuto=true}}
 function setFields(gj,silent){
   const p=parseFields(gj);if(!p.list.length){toast('Polygon/MultiPolygon が見つかりません');return false}
   const b0=p.list[0].b;if(Math.abs(b0[0])>180||Math.abs(b0[1])>90){toast('座標が緯度経度ではありません（平面直角座標？）。WGS84/JGD2011の経緯度で書き出してください',6000);return false}
   fields=p;fieldRaw=gj;
   if(!p.keys.includes(S.fieldKey))S.fieldKey=p.keys.find(k=>/圃場|名|name|field|id/i.test(k))||p.keys[0]||'';saveS();
-  $('#sKey').innerHTML=p.keys.map(k=>`<option ${k===S.fieldKey?'selected':''}>${esc(k)}</option>`).join('');
-  $('#bRefield').disabled=false;$('#fInfo').textContent=`圃場ポリゴン ${p.list.length} 件`;
-  drawFields();if(!silent)toast(`圃場ポリゴン ${p.list.length} 件を読み込みました（属性「${S.fieldKey}」）`);return true;
+  $('#fInfo').textContent=`圃場ポリゴン ${p.list.length} 件`;
+  drawFields();if(!silent)toast(`圃場ポリゴン ${p.list.length} 件を読み込みました（地図表示用）`);return true;
 }
 
 /* ---------- 地図 ---------- */
@@ -290,7 +288,7 @@ function drawMarkers(){if(!map)return;mk.clearLayers();
     if(r.acc&&r.acc>S.acc)L.circle([r.lat,r.lon],{radius:r.acc,color:'#ff8a4c',weight:1,fillOpacity:.08,interactive:false}).addTo(mk);
     const m=L.circleMarker([r.lat,r.lon],{radius:sel.has(r.id)?9:7,color:'#fff',weight:2,fillColor:CATC[r.cat]||'#666',fillOpacity:1}).addTo(mk);
     m.bindTooltip(r.sid||r.name,{direction:'top',offset:[0,-6]});
-    m.on('click',()=>{focusCard(r.id);const pp=L.popup({maxWidth:200}).setLatLng([r.lat,r.lon]).setContent(`<img src="${urls[r.id]||''}" alt=""><b>${esc(r.sid)}</b> ${esc(r.cat)}<br>${esc(r.field)} ${esc(r.dt)}`);pp.openOn(map)})}}
+    m.on('click',()=>{focusCard(r.id);const pp=L.popup({maxWidth:200}).setLatLng([r.lat,r.lon]).setContent(`<img src="${urls[r.id]||''}" alt=""><b>${esc(r.sid)}</b> ${esc(r.cat)}<br>${esc(r.dt)}`);pp.openOn(map)})}}
 function fitAll(){if(!map)return;const pts=view().filter(r=>r.lat!=null).map(r=>[r.lat,r.lon]);if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:17})}
 function startPick(id){if(!map){toast('地図が使えません');return}pickId=id;$('#pickbar').classList.add('on');$('#map').style.cursor='crosshair';$('#mapbox').scrollIntoView({behavior:'smooth',block:'start'})}
 function endPick(){pickId=null;$('#pickbar').classList.remove('on');$('#map').style.cursor=''}
@@ -360,7 +358,7 @@ function render(){
   $('#stat').innerHTML=`全 <b>${recs.length}</b> 件／位置あり <b>${g}</b>`+(w?`／<span class="w">要確認 ${w}</span>`:'')+(ne&&recs.length?`／<span class="w">未書き出し ${ne}</span>`:'')+(sel.size?`／選択 <b>${sel.size}</b>`:'');
   $('#bBulk').disabled=$('#bDelSel').disabled=!sel.size;
   $('#selAll').checked=v.length>0&&v.every(r=>sel.has(r.id));
-  for(const [id,k] of [['dlField','field'],['dlCrop','crop'],['dlPer','person']])
+  for(const [id,k] of [['dlCrop','crop'],['dlPer','person']])
     $('#'+id).innerHTML=[...new Set(recs.map(r=>r[k]).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
   drawMarkers();
 }
@@ -376,7 +374,7 @@ list.addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;
 list.addEventListener('change',e=>{if(!e.target.classList.contains('pick'))return;const id=e.target.closest('.card').dataset.id;
   e.target.checked?sel.add(id):sel.delete(id);e.target.closest('.card').classList.toggle('sel',e.target.checked);render()});
 list.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=b.closest('.card');const r=c&&get(c.dataset.id);if(!r)return;const a=b.dataset.a;
-  if(a==='view'){if(!urls[r.id])return;$('#lbImg').src=urls[r.id];$('#lbTxt').textContent=`${r.sid}　${r.cat}　${r.field}　${r.dt}　${r.note}`;$('#lb').showModal()}
+  if(a==='view'){if(!urls[r.id])return;$('#lbImg').src=urls[r.id];$('#lbTxt').textContent=`${r.sid}　${r.cat}　${r.dt}　${r.note}`;$('#lb').showModal()}
   if(a==='del'){if(!confirm(`${r.sid} を削除しますか？`))return;await delRec(r.id);recs=recs.filter(x=>x!==r);sel.delete(r.id);render()}
   if(a==='pick')startPick(r.id);
   if(a==='zoom'&&map){map.setView([r.lat,r.lon],18)}
@@ -513,9 +511,6 @@ $('#sPre').value=S.prefix;$('#sAcc').value=S.acc;$('#sPer').value=S.person;
 $('#sPre').onchange=e=>{S.prefix=e.target.value.trim()||'S';saveS()};
 $('#sAcc').onchange=e=>{S.acc=Math.max(1,+e.target.value||10);saveS();render()};
 $('#sPer').onchange=e=>{S.person=e.target.value;saveS()};
-$('#sKey').onchange=e=>{S.fieldKey=e.target.value;saveS()};
-$('#bRefield').onclick=()=>{const all=recs.some(r=>r.field&&!r.fieldAuto)&&confirm('手入力した圃場名も上書きしますか？\n（キャンセル＝自動判定分と空欄のみ更新）');
-  let n=0;for(const r of recs){const b=r.field;autoField(r,all);if(r.field!==b){n++;queueSave(r)}}render();toast(`${n} 件の圃場名を更新しました`)};
 $('#bRenum').onclick=()=>{if(!confirm(`全 ${recs.length} 件のサンプルIDを撮影順に「${S.prefix}-001…」で振り直しますか？`))return;sortRecs();recs.forEach((r,i)=>{r.sid=`${S.prefix}-${String(i+1).padStart(3,'0')}`;queueSave(r)});render()};
 $('#bWipe').onclick=async()=>{if(!confirm('すべての記録と写真をこの端末から消去します。先にZIPで書き出しましたか？'))return;for(const r of recs)await delRec(r.id);recs=[];sel.clear();render()};
 $('#fc').innerHTML+=CATS.map(c=>`<option>${c}</option>`).join('');
