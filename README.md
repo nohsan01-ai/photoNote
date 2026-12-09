@@ -1,0 +1,1 @@
+iPhoneで撮影した写真の位置情報を地理情報＋写真+関連情報CSVのZIPファイルにしてSlackに送るWebApp
