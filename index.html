@@ -42,9 +42,6 @@ header h1{font-size:19px;margin:0 auto 0 0;letter-spacing:.02em}
 header label.btn{display:inline-flex;align-items:center;-webkit-user-select:none;user-select:none}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 .gps{font-size:12px;opacity:.85;white-space:nowrap}
-.seg{display:inline-flex;border:1px solid light-dark(#ffffff88,#14120f66);border-radius:8px;overflow:hidden}
-.seg button{min-height:40px;padding:6px 12px;border:0;background:transparent;color:inherit;cursor:pointer;font-size:14px}
-.seg button[aria-pressed=true]{background:light-dark(#fff,#14120f);color:var(--soil);font-weight:700}
 .gps.ng{color:#ffb08a;opacity:1}
 header .btn{background:transparent;border-color:light-dark(#ffffff66,#14120f55);color:inherit}
 header .btn.pri{background:light-dark(#fff,#14120f);color:var(--soil);border-color:transparent}
@@ -57,7 +54,6 @@ header .btn.pri{background:light-dark(#fff,#14120f);color:var(--soil);border-col
 </style>
 <header>
  <h1>圃場フォトノート</h1>
- <div class="seg" id="mode" role="group" aria-label="撮影の種類"><button type="button" data-m="photo">静止画</button><button type="button" data-m="video">動画</button></div>
  <label class="btn pri" id="bAdd" for="fAdd">写真処理</label>
  <span id="gps" class="gps">GPS 取得中…</span>
  <div class="menu" id="mOut"><button class="btn" id="bOut">書き出し</button>
@@ -66,7 +62,6 @@ header .btn.pri{background:light-dark(#fff,#14120f);color:var(--soil);border-col
   </div>
  </div>
  <input type="file" id="fAdd" class="vh" accept="image/*,.heic,.heif" multiple>
- <input type="file" id="fVid" class="vh" accept="video/*,.mov,.mp4,.m4v" multiple>
   <input type="file" id="fZip" accept=".zip" hidden>
  <input type="file" id="fGeo" accept=".geojson,.json" hidden>
 </header>
@@ -128,7 +123,7 @@ details.set summary{cursor:pointer;color:var(--mut);padding:4px 0}
    <button class="btn sm" id="bRenum">IDを撮影順に振り直す</button>
    <button class="btn sm" id="bWipe">全データを消去</button>
    <span class="stat" id="fInfo"></span>
-   <span class="stat">版 2026-12-15　©T.nohara</span>
+   <span class="stat">版 2026-12-09　©T.nohara</span>
   </div>
  </details>
 </div>
@@ -139,10 +134,9 @@ details.set summary{cursor:pointer;color:var(--mut);padding:4px 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;padding:12px;position:relative;scroll-margin-top:200px}
 .card.hl{outline:3px solid var(--leaf)}
 .card.sel{background:light-dark(#f2f8ef,#1d2a1f)}
-.thb{position:relative;align-self:start}
+.thb{position:relative}
 .thb img{width:132px;height:132px;object-fit:cover;border-radius:8px;background:var(--bg);display:block;cursor:zoom-in}
 .thb input{position:absolute;left:6px;top:6px;width:22px;height:22px;accent-color:var(--leaf)}
-.thb .vb{position:absolute;right:6px;bottom:6px;background:#000b;color:#fff;font-size:12px;padding:1px 7px;border-radius:9px;pointer-events:none}
 .hd{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding-right:30px}
 .hd input.sid{width:9.5em;font-weight:700;padding:5px 8px}
 .dt{font-size:13px;color:var(--mut);white-space:nowrap}
@@ -173,8 +167,7 @@ dialog::backdrop{background:#0008}
 dialog h2{margin:0 0 10px;font-size:18px}
 dialog .fg{margin:8px 0 14px}
 #lb{width:min(1100px,96vw);padding:10px}
-#lb img,#lb video{max-width:100%;max-height:78vh;display:block;margin:auto;border-radius:8px}
-#lb video{background:#000;width:100%}
+#lb img{max-width:100%;max-height:78vh;display:block;margin:auto;border-radius:8px}
 #lb p{margin:8px 4px 0;font-size:14px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:4000;display:none;max-width:92vw;font-size:14px}
 #toast.on{display:block}
@@ -188,12 +181,12 @@ dialog .fg{margin:8px 0 14px}
 </form></dialog>
 <dialog id="dShare">
  <h2 id="shH">書き出し</h2>
- <div id="shOpt"><label class="row" style="gap:8px;font-size:14px;margin:6px 0 14px"><input type="checkbox" id="shSmall" style="width:20px;height:20px"> 写真を縮小する（長辺2048px・JPEG。メール添付向け。動画は縮小されません）</label>
+ <div id="shOpt"><label class="row" style="gap:8px;font-size:14px;margin:6px 0 14px"><input type="checkbox" id="shSmall" style="width:20px;height:20px"> 写真を縮小する（長辺2048px・JPEG。メール添付向け）</label>
   <div class="row" style="justify-content:flex-end"><button class="btn" id="shCancel">キャンセル</button><button class="btn pri" id="shMake">作成</button></div></div>
  <div id="shDone" hidden><p id="shTxt" style="margin:4px 0 14px"></p>
   <div class="row" style="justify-content:flex-end"><button class="btn" id="shClose">閉じる</button><button class="btn" id="shSave">ファイルに保存</button><button class="btn pri" id="shShare">共有（Slack・メール…）</button></div></div>
 </dialog>
-<dialog id="lb"><img id="lbImg" alt=""><video id="lbVid" controls playsinline preload="metadata" hidden></video><p id="lbTxt"></p><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm" id="lbX">閉じる</button></div></dialog>
+<dialog id="lb"><img id="lbImg" alt=""><p id="lbTxt"></p><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm" id="lbX">閉じる</button></div></dialog>
 <div id="toast"></div>
 <div class="drop" id="drop">ここに写真をドロップ</div>
 
@@ -209,11 +202,11 @@ const CATS=['土壌採取','病害虫','生理障害','生育・収量調査','�
 const CATC={'土壌採取':'#8a5a2b','病害虫':'#c0392b','生理障害':'#7b4fa0','生育・収量調査':'#1f6fb2','作業風景':'#c98200','雑草':'#2f8f46','その他':'#6b6b6b'};
 const CATOLD={'病害':'病害虫','虫害':'病害虫','生育調査':'生育・収量調査'};
 const FORM=[['cat','撮影区分'],['crop','現作物名','dlCrop'],['person','撮影者','dlPer']];
-const COLS=[['sid','サンプルID'],['dt','撮影日時'],['lat','緯度'],['lon','経度'],['alt','標高m'],['acc','測位誤差m'],['dir','撮影方位'],['src','位置ソース'],['cat','撮影区分'],['crop','現作物名'],['person','撮影者'],['note','メモ'],['model','機種'],['name','元ファイル名'],['out','出力ファイル名'],['kind','種別'],['dur','動画秒数']];
+const COLS=[['sid','サンプルID'],['dt','撮影日時'],['lat','緯度'],['lon','経度'],['alt','標高m'],['acc','測位誤差m'],['dir','撮影方位'],['src','位置ソース'],['cat','撮影区分'],['crop','現作物名'],['person','撮影者'],['note','メモ'],['model','機種'],['name','元ファイル名'],['out','出力ファイル名']];
 const SRC={exif:'写真EXIF',gps:'端末GPS',manual:'地図指定',none:'なし'};
 
 let recs=[],urls={},mem={},fields=null,fieldRaw=null,sel=new Set(),pickId=null,db=null,fixWatch=null,lastFix=null;
-let S={prefix:'S',acc:10,person:'',cat:'土壌採取',fieldKey:'',mode:'photo'};
+let S={prefix:'S',acc:10,person:'',cat:'土壌採取',fieldKey:''};
 try{Object.assign(S,JSON.parse(localStorage.getItem('pn-set')||'{}'))}catch(e){}
 const saveS=()=>{try{localStorage.setItem('pn-set',JSON.stringify(S))}catch(e){}};
 
@@ -221,7 +214,7 @@ const saveS=()=>{try{localStorage.setItem('pn-set',JSON.stringify(S))}catch(e){}
 function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('photonote',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('rec',{keyPath:'id'});d.createObjectStore('img')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 function tx(st,mode,fn){return new Promise((res,rej)=>{const t=db.transaction(st,mode);const q=fn(t.objectStore(st));t.oncomplete=()=>res(q?q.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
 const putRec=r=>db?tx('rec','readwrite',s=>s.put(r)):Promise.resolve();
-const delRec=id=>db?Promise.all([tx('rec','readwrite',s=>s.delete(id)),tx('img','readwrite',s=>{s.delete(id+'#p');return s.delete(id)})]):(delete mem[id],delete mem[id+'#p'],Promise.resolve());
+const delRec=id=>db?Promise.all([tx('rec','readwrite',s=>s.delete(id)),tx('img','readwrite',s=>s.delete(id))]):(delete mem[id],Promise.resolve());
 const putImg=(k,b)=>db?tx('img','readwrite',s=>s.put(b,k)):(mem[k]=b,Promise.resolve());
 const getImg=k=>db?tx('img','readonly',s=>s.get(k)):Promise.resolve(mem[k]);
 const timers={};
@@ -302,46 +295,37 @@ function endPick(){pickId=null;$('#pickbar').classList.remove('on');$('#map').st
 
 /* ---------- 写真の読み込み ---------- */
 async function addFiles(files,fix,opt={}){
-  const fl2=[...files].filter(f=>/^(image|video)\//.test(f.type)||/\.(heic|heif|jpe?g|png|webp|mov|mp4|m4v)$/i.test(f.name));
-  if(!fl2.length){toast('画像・動画ファイルがありません');return}
-  const added=[];let noGps=0,dup=0,big=0;
+  const fl2=[...files].filter(f=>/^image\//.test(f.type)||/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
+  if(!fl2.length){toast('画像ファイルがありません');return}
+  const added=[];let noGps=0,dup=0;
   for(let i=0;i<fl2.length;i++){const f=fl2[i];if(!opt.quiet)toast(`読み込み中 ${i+1}/${fl2.length}`,60000);
-    const isV=isVidFile(f);let ex={},vm={};
-    if(isV){vm=await qtMeta(f);ex={latitude:vm.lat,longitude:vm.lon,GPSAltitude:vm.alt,DateTimeOriginal:vm.date};if(f.size>200*1048576)big++}
-    else{try{ex=(window.exifr&&await exifr.parse(f,{tiff:true,exif:true,gps:true,xmp:false,icc:false,iptc:false,jfif:false}))||{}}catch(e){}}
+    let ex={};try{ex=(window.exifr&&await exifr.parse(f,{tiff:true,exif:true,gps:true,xmp:false,icc:false,iptc:false,jfif:false}))||{}}catch(e){}
     const d=ex.DateTimeOriginal||ex.CreateDate||ex.DateTime||(f.lastModified?new Date(f.lastModified):null);
     const r={id:uid(),name:f.name||'photo.jpg',dt:fmtDT(d),lat:num(ex.latitude),lon:num(ex.longitude),alt:num(ex.GPSAltitude),acc:num(ex.GPSHPositioningError),dir:num(ex.GPSImgDirection),
       src:'exif',sid:'',field:'',fieldAuto:false,cat:S.cat,crop:'',person:S.person,note:'',model:[ex.Make,ex.Model].filter(Boolean).join(' ')};
-    if(isV){r.kind='動画';r.name=f.name||'video.mov';if(vm.dur)r.dur=vm.dur}
     if(r.lat!=null&&r.lon!=null){r.lat=+r.lat.toFixed(7);r.lon=+r.lon.toFixed(7)}else{r.lat=r.lon=null}
     if(r.alt!=null)r.alt=+r.alt.toFixed(1);if(r.acc!=null)r.acc=+r.acc.toFixed(1);if(r.dir!=null)r.dir=Math.round(r.dir);
     if(recs.some(x=>x.name===r.name&&x.dt===r.dt&&r.dt)){dup++;continue}
-    const shotT=ex.DateTimeOriginal instanceof Date?ex.DateTimeOriginal.getTime():(isV&&f.lastModified?f.lastModified:null);
-    /* 動画は録画開始時刻のことがあるため、許容幅を10分に広げる */
-    const fresh=lastFix&&Date.now()-lastFix.t<120000&&shotT&&Math.abs(Date.now()-shotT)<(isV?600000:180000)?lastFix:null;
+    const shotT=ex.DateTimeOriginal instanceof Date?ex.DateTimeOriginal.getTime():null;
+    const fresh=lastFix&&Date.now()-lastFix.t<120000&&shotT&&Math.abs(Date.now()-shotT)<180000?lastFix:null;
     const fx=fix||fresh;
     if(!fix&&fresh&&r.lat==null)r.cam=true;
     if(r.lat==null){if(fx){Object.assign(r,{lat:fx.lat,lon:fx.lon,acc:fx.acc,alt:fx.alt,src:'gps'})}else{r.src='none';noGps++}}
     autoField(r);recs.push(r);added.push(r);
     let fb=f;if(r.cam&&r.src==='gps')fb=await embedGPS(f,{lat:r.lat,lon:r.lon,acc:r.acc,alt:r.alt});
-    try{await putImg(r.id,fb)}catch(e){toast('写真・動画の保存に失敗しました（容量不足の可能性）');}
-    if(isV){if(!opt.quiet)toast(`動画の代表画像を作成中 ${i+1}/${fl2.length}`,60000);const pv=await makePoster(fb,r.dur);if(pv){if(pv.dur)r.dur=pv.dur;await putImg(r.id+'#p',pv.blob).catch(()=>{})}}
+    try{await putImg(r.id,fb)}catch(e){toast('写真の保存に失敗しました（容量不足の可能性）');}
   }
   sortRecs();assignIds(added.slice().sort((a,b)=>(a.dt||'').localeCompare(b.dt||'')));
   for(const r of added)await putRec(r).catch(()=>{});
   render();if(!opt.quiet)fitAll();
-  if(!opt.quiet)toast(`${added.length} 件追加`+(dup?`（重複 ${dup} 件は除外）`:'')+(big?`　※200MBを超える動画が ${big} 件あります。書き出しZIPが大きくなるため、短めの録画をおすすめします`:''),big?8000:3200);
+  if(!opt.quiet)toast(`${added.length} 件追加`+(dup?`（重複 ${dup} 件は除外）`:''));
   const h=$('#hint');
-  if(noGps){h.innerHTML=`<b>${noGps} 件に位置情報がありません。</b> iPhoneでは写真ライブラリから選ぶと位置情報が外されます。現地では「静止画」なら「写真処理」→「写真を撮る」、「動画」なら「動画処理」→「ビデオを撮る」で撮ってください（撮影時の端末GPSを記録）。読み込み済みの写真は、各カードの「現在地」か「地図で指定」で位置を付けられます。 <button class="btn sm" id="hintX">閉じる</button>`;h.classList.add('on')}
+  if(noGps){h.innerHTML=`<b>${noGps} 件に位置情報がありません。</b> iPhoneでは写真ライブラリから選ぶと位置情報が外されます。現地では「写真処理」→「写真を撮る」で撮ってください（撮影時の端末GPSを記録）。読み込み済みの写真は、各カードの「現在地」か「地図で指定」で位置を付けられます。 <button class="btn sm" id="hintX">閉じる</button>`;h.classList.add('on')}
 }
 
 /* ---------- 表示 ---------- */
 const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);thumb(e.target)}},{rootMargin:'300px'});
 async function thumb(img){const id=img.dataset.id;if(urls[id]){img.src=urls[id];return}
-  const rv=get(id);
-  if(rv&&rv.kind==='動画'){let p=await getImg(id+'#p').catch(()=>null);
-    if(!p){const b=await getImg(id).catch(()=>null);if(b){const pv=await makePoster(b,rv.dur);if(pv){p=pv.blob;putImg(id+'#p',p).catch(()=>{})}}}
-    if(!p){img.alt='動画';return}urls[id]=URL.createObjectURL(p);img.src=urls[id];return}
   const b=await getImg(id).catch(()=>null);if(!b){img.alt='写真なし';return}
   let u=URL.createObjectURL(b);
   const ok=await new Promise(r=>{const t=new Image();t.onload=()=>r(true);t.onerror=()=>r(false);t.src=u});
@@ -359,7 +343,7 @@ function field(k,lab,dl,r){const v=r[k]??'';
   if(k==='cat')return `<label>${lab}<select data-k="cat">${CATS.map(c=>`<option ${c===v?'selected':''}>${c}</option>`).join('')}</select></label>`;
   return `<label>${lab}<input data-k="${k}" value="${esc(v)}" ${dl?`list="${dl}"`:''}></label>`}
 function card(r){return `<article class="card${sel.has(r.id)?' sel':''}" id="c-${r.id}" data-id="${r.id}">
- <div class="thb"><img data-id="${r.id}" data-a="view" alt="${esc(r.name)}"><input type="checkbox" class="pick" ${sel.has(r.id)?'checked':''} aria-label="選択">${r.kind==='動画'?`<span class="vb">▶ 動画 ${fmtDur(r.dur)}</span>`:''}</div>
+ <div class="thb"><img data-id="${r.id}" data-a="view" alt="${esc(r.name)}"><input type="checkbox" class="pick" ${sel.has(r.id)?'checked':''} aria-label="選択"></div>
  <div><div class="hd"><input class="sid" data-k="sid" value="${esc(r.sid)}" aria-label="サンプルID"><span class="tag" style="background:${CATC[r.cat]||'#666'}">${esc(r.cat)}</span><span class="dt">${esc(r.dt||'日時不明')}</span></div>
  <div class="pos">${posHTML(r)}<button class="btn sm" data-a="here">現在地</button><button class="btn sm" data-a="pick">地図で指定</button>${r.lat!=null?'<button class="btn sm" data-a="zoom">地図で見る</button>':''}</div>
  <div class="fg">${FORM.map(([k,l,d])=>field(k,l,d,r)).join('')}</div>
@@ -367,7 +351,7 @@ function card(r){return `<article class="card${sel.has(r.id)?' sel':''}" id="c-$
  <button class="del" data-a="del" aria-label="削除" title="削除">×</button></article>`}
 function render(){
   const v=view();const L2=$('#list');
-  L2.innerHTML=v.length?v.map(card).join(''):(recs.length?'<div class="empty"><b>該当なし</b>検索条件を変えてください</div>':'<div class="empty"><b>写真を追加してください</b>上の「静止画／動画」を選び、「写真処理」（動画は「動画処理」）から撮影・選択、またはここへドラッグ＆ドロップ。写真の位置情報（EXIF）や撮影時の端末GPSを読み取り、地図に置きます。HEIC・MOV・MP4も読めます。</div>');
+  L2.innerHTML=v.length?v.map(card).join(''):(recs.length?'<div class="empty"><b>該当なし</b>検索条件を変えてください</div>':'<div class="empty"><b>写真を追加してください</b>「写真処理」から撮影・選択、またはここへドラッグ＆ドロップ。iPhoneで撮った写真の位置情報（EXIF）を読み取り、地図に置きます。HEICも読めます。</div>');
   L2.querySelectorAll('img[data-id]').forEach(i=>io.observe(i));
   const g=recs.filter(r=>r.lat!=null).length,w=recs.filter(r=>r.lat==null||(r.acc!=null&&r.acc>S.acc)).length;
   const ne=recs.filter(r=>!r.exp).length;
@@ -390,10 +374,7 @@ list.addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;
 list.addEventListener('change',e=>{if(!e.target.classList.contains('pick'))return;const id=e.target.closest('.card').dataset.id;
   e.target.checked?sel.add(id):sel.delete(id);e.target.closest('.card').classList.toggle('sel',e.target.checked);render()});
 list.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=b.closest('.card');const r=c&&get(c.dataset.id);if(!r)return;const a=b.dataset.a;
-  if(a==='view'){const v=$('#lbVid'),im=$('#lbImg');
-    if(r.kind==='動画'){const b=await getImg(r.id).catch(()=>null);if(!b){toast('動画データがありません');return}if(lbU)URL.revokeObjectURL(lbU);lbU=URL.createObjectURL(b);im.hidden=true;v.hidden=false;v.src=lbU}
-    else{if(!urls[r.id])return;v.hidden=true;im.hidden=false;im.src=urls[r.id]}
-    $('#lbTxt').textContent=`${r.sid}　${r.cat}　${r.kind==='動画'?'動画 '+fmtDur(r.dur)+'　':''}${r.dt}　${r.note}`;$('#lb').showModal()}
+  if(a==='view'){if(!urls[r.id])return;$('#lbImg').src=urls[r.id];$('#lbTxt').textContent=`${r.sid}　${r.cat}　${r.dt}　${r.note}`;$('#lb').showModal()}
   if(a==='del'){if(!confirm(`${r.sid} を削除しますか？`))return;await delRec(r.id);recs=recs.filter(x=>x!==r);sel.delete(r.id);render()}
   if(a==='pick')startPick(r.id);
   if(a==='zoom'&&map){map.setView([r.lat,r.lon],18)}
@@ -438,45 +419,6 @@ function startGPS(){if(!navigator.geolocation||fixWatch!=null)return;
    {enableHighAccuracy:true,maximumAge:0,timeout:30000})}
 function stopGPS(){if(fixWatch!=null){navigator.geolocation.clearWatch(fixWatch);fixWatch=null}}
 document.addEventListener('visibilitychange',()=>{document.visibilityState==='visible'?startGPS():stopGPS()});
-/* ---------- 動画：判定・メタデータ（QuickTime/MP4の位置・日時・長さ）・代表画像 ---------- */
-let lbU=null;
-const isVidFile=f=>/^video\//.test(f.type)||/\.(mov|mp4|m4v)$/i.test(f.name||'');
-const vType=n=>/\.(mp4|m4v)$/i.test(n||'')?'video/mp4':'video/quicktime';
-const fmtDur=s=>{if(s==null||!isFinite(s))return '';s=Math.floor(s);return `${Math.floor(s/60)}:${p2(s%60)}`};
-async function qtMeta(f){const o={};try{
-  const rd=async(a,n)=>new Uint8Array(await f.slice(a,a+n).arrayBuffer());const N=f.size;let p=0,moov=null;
-  for(let k=0;k<64&&p+8<=N;k++){const h=await rd(p,16);const dv=new DataView(h.buffer);let sz=dv.getUint32(0);const ty=String.fromCharCode(h[4],h[5],h[6],h[7]);
-    if(sz===1)sz=Number(dv.getBigUint64(8));else if(sz===0)sz=N-p;if(sz<8)break;
-    if(ty==='moov'){if(sz<=32e6)moov=await rd(p,sz);break}p+=sz}
-  if(!moov)return o;let s='';for(let i=0;i<moov.length;i+=8192)s+=String.fromCharCode.apply(null,moov.subarray(i,i+8192));
-  const g=/([+-]\d{2}\.\d{3,})([+-]\d{3}\.\d{3,})([+-]\d+(?:\.\d+)?)?(?:CRS[^\/]*)?\//.exec(s);   // ISO 6709（©xyz / com.apple.quicktime.location.ISO6709）
-  if(g){o.lat=+g[1];o.lon=+g[2];if(g[3])o.alt=+g[3]}
-  const cd=/(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)([+-]\d\d):?(\d\d)/.exec(s);if(cd){const d=new Date(`${cd[1]}${cd[2]}:${cd[3]}`);if(!isNaN(d))o.date=d}
-  const m=s.indexOf('mvhd');if(m>=4&&m+32<=moov.length){const dv=new DataView(moov.buffer,moov.byteOffset,moov.byteLength);const v=moov[m+4];let ct,ts,du;
-    if(v===1){ct=Number(dv.getBigUint64(m+8));ts=dv.getUint32(m+24);du=Number(dv.getBigUint64(m+28))}else{ct=dv.getUint32(m+8);ts=dv.getUint32(m+16);du=dv.getUint32(m+20)}
-    if(ts&&du)o.dur=Math.round(du/ts*10)/10;
-    if(!o.date&&ct>0){const d=new Date((ct-2082844800)*1000);if(d.getFullYear()>2000)o.date=d}}
-}catch(e){}return o}
-function playMark(c,dur){const g=c.getContext('2d'),W=c.width,H=c.height,R=Math.min(W,H)*.13;
-  g.fillStyle='#0008';g.beginPath();g.arc(W/2,H/2,R,0,Math.PI*2);g.fill();
-  g.fillStyle='#fff';g.beginPath();g.moveTo(W/2-R*.35,H/2-R*.5);g.lineTo(W/2-R*.35,H/2+R*.5);g.lineTo(W/2+R*.55,H/2);g.closePath();g.fill();
-  const fs=Math.max(14,Math.round(Math.min(W,H)*.07)),txt=`動画 ${fmtDur(dur)}`.trim();g.font=`700 ${fs}px sans-serif`;const tw=g.measureText(txt).width;
-  g.fillStyle='#000a';g.fillRect(fs*.4,H-fs*1.9,tw+fs*.8,fs*1.5);g.fillStyle='#fff';g.textBaseline='middle';g.fillText(txt,fs*.8,H-fs*1.15)}
-/* 先頭付近の1コマを切り出し、▶と長さを描いたJPEG（長辺1280px）を作る */
-async function makePoster(b,dur0){const u=URL.createObjectURL(b);const v=document.createElement('video');let dur=dur0||null;const c=document.createElement('canvas');
-  v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('muted','');v.preload='auto';
-  v.style.cssText='position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';document.body.append(v);
-  const wait=(ev,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('timeout')),ms);v.addEventListener(ev,()=>{clearTimeout(t);res()},{once:true});v.addEventListener('error',()=>{clearTimeout(t);rej(v.error||new Error('video'))},{once:true})});
-  try{v.src=u;v.load();await wait('loadedmetadata',15000);if(isFinite(v.duration)&&v.duration>0)dur=Math.round(v.duration*10)/10;
-    try{await v.play();v.pause()}catch(e){}
-    const t=Math.min(.5,(isFinite(v.duration)&&v.duration?v.duration:1)/2);if(Math.abs(v.currentTime-t)>.05){v.currentTime=t;await wait('seeked',5000).catch(()=>{})}
-    if(v.readyState<2)await wait('loadeddata',5000).catch(()=>{});
-    const W=v.videoWidth,H=v.videoHeight;if(!W||!H)throw new Error('size');const s=Math.min(1,1280/Math.max(W,H));
-    c.width=Math.round(W*s);c.height=Math.round(H*s);c.getContext('2d').drawImage(v,0,0,c.width,c.height)}
-  catch(e){c.width=960;c.height=720;const g=c.getContext('2d');g.fillStyle='#3a342c';g.fillRect(0,0,c.width,c.height)}
-  finally{try{v.pause();v.removeAttribute('src');v.load()}catch(e){}v.remove();URL.revokeObjectURL(u)}
-  playMark(c,dur);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));return blob?{blob,dur}:null}
-
 /* ---------- 撮ったばかりの写真にGPSをEXIFで埋め込む ---------- */
 let pexP;const needPiexif=()=>pexP||(pexP=loadScript('https://cdn.jsdelivr.net/npm/piexifjs@1.0.6/piexif.js'));
 const rat=(v,d=1)=>[Math.round(v*d),d];
@@ -515,11 +457,10 @@ function outName(r,used){const ext=(r.name.match(/\.([a-z0-9]+)$/i)||[,'jpg'])[1
   const base=`${(r.sid||'photo').replace(/[^\w\-ぁ-んァ-ヶ一-龠ー]/g,'_')}_${(r.dt||'').replace(/[-: ]/g,'').replace(/^(\d{8})(\d{6})$/,'$1-$2')||'nodate'}`;
   let n=`${base}.${ext}`,i=2;while(used.has(n))n=`${base}_${i++}.${ext}`;used.add(n);return n}
 function targets(){const t=sel.size?recs.filter(r=>sel.has(r.id)):recs.slice();const used=new Set();t.forEach(r=>r.out=outName(r,used));return t}
-const cv=(r,k)=>k==='src'?SRC[r.src]:k==='kind'?(r.kind||'静止画'):(r[k]??'');
 function toCSV(t){const q=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};
-  return '﻿'+[COLS.map(c=>c[1]).join(','),...t.map(r=>COLS.map(([k])=>q(cv(r,k))).join(','))].join('\r\n')}
+  return '﻿'+[COLS.map(c=>c[1]).join(','),...t.map(r=>COLS.map(([k])=>q(k==='src'?SRC[r.src]:r[k])).join(','))].join('\r\n')}
 function toGeo(t){return JSON.stringify({type:'FeatureCollection',features:t.filter(r=>r.lat!=null).map(r=>({type:'Feature',geometry:{type:'Point',coordinates:r.alt!=null?[r.lon,r.lat,r.alt]:[r.lon,r.lat]},
-  properties:Object.fromEntries(COLS.filter(([k])=>!['lat','lon'].includes(k)).map(([k,l])=>[l,cv(r,k)]))}))},null,1)}
+  properties:Object.fromEntries(COLS.filter(([k])=>!['lat','lon'].includes(k)).map(([k,l])=>[l,k==='src'?SRC[r.src]:(r[k]??'')]))}))},null,1)}
 async function shrink(b){const u=URL.createObjectURL(b);
   try{const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=u});
     const s=Math.min(1,2048/Math.max(im.naturalWidth,im.naturalHeight));if(s===1&&/jpe?g/i.test(b.type))return null;
@@ -528,11 +469,8 @@ async function shrink(b){const u=URL.createObjectURL(b);
   catch(e){return null}finally{URL.revokeObjectURL(u)}}
 async function buildZip(t,small){await needZip();const z=new JSZip();const ph=z.folder('photos');const used=new Set();
   for(let i=0;i<t.length;i++){const r=t[i];toast(`ZIP作成中 ${i+1}/${t.length}`,60000);let b=await getImg(r.id).catch(()=>null);
-    let nm=r.name;const isv=r.kind==='動画';if(b&&small&&!isv){const s=await shrink(b);if(s){b=s;nm=nm.replace(/\.[^.]+$/,'')+'.jpg'}}
-    r.out=outName({...r,name:nm},used);if(b)ph.file(r.out,b);
-    /* 動画には代表画像（▶入りJPEG）を添える：PC側レポートは poster を写真として使う */
-    if(isv){let p=await getImg(r.id+'#p').catch(()=>null);if(!p&&b){const pv=await makePoster(b,r.dur);p=pv&&pv.blob}
-      if(p){r.poster=r.out.replace(/\.[^.]+$/,'')+'_poster.jpg';used.add(r.poster);ph.file(r.poster,p)}else delete r.poster}}
+    let nm=r.name;if(b&&small){const s=await shrink(b);if(s){b=s;nm=nm.replace(/\.[^.]+$/,'')+'.jpg'}}
+    r.out=outName({...r,name:nm},used);if(b)ph.file(r.out,b)}
   z.file('data.csv',toCSV(t));z.file('data.geojson',toGeo(t));z.file('records.json',JSON.stringify(t.map(({id,...r})=>r),null,1));
   return z.generateAsync({type:'blob',compression:'STORE'},m=>toast(`ZIP作成中 ${Math.round(m.percent)}%`,60000))}
 let pend=null;
@@ -558,9 +496,7 @@ async function importZip(f){try{await needZip()}catch(e){toast(e.message);return
   try{const z=await JSZip.loadAsync(f);const j=z.file('records.json');if(!j){toast('records.json がありません（このアプリで書き出したZIPを選んでください）');return}
     const arr=JSON.parse(await j.async('string'));let n=0;
     for(const r0 of arr){if(recs.some(x=>x.name===r0.name&&x.dt===r0.dt&&x.sid===r0.sid))continue;const r={...r0,id:uid()};if(!CATS.includes(r.cat))r.cat=CATOLD[r.cat]||'その他';const p=z.file('photos/'+r0.out);
-      if(p){let b=await p.async('blob');if(r.kind==='動画')b=new Blob([b],{type:vType(r0.out)});await putImg(r.id,b)}
-      if(r.kind==='動画'&&r0.poster){const pp=z.file('photos/'+r0.poster);if(pp)await putImg(r.id+'#p',new Blob([await pp.async('blob')],{type:'image/jpeg'}))}
-      recs.push(r);await putRec(r).catch(()=>{});n++}
+      if(p){const b=await p.async('blob');await putImg(r.id,b)}recs.push(r);await putRec(r).catch(()=>{});n++}
     sortRecs();render();fitAll();toast(`${n} 件を読み込みました`)}catch(e){toast('ZIPを読めません：'+e.message)}}
 async function loadGeo(f){try{const gj=JSON.parse(await f.text());if(setFields(gj)){await putImg('__fields',gj).catch(()=>{});let n=0;for(const r of recs){const b=r.field;autoField(r);if(r.field!==b){n++;queueSave(r)}}render();if(n)toast(`${n} 件の圃場名を判定しました`)}}catch(e){toast('GeoJSONを読めません：'+e.message)}}
 $('#bOut').onclick=e=>{e.stopPropagation();exp('zip')};
@@ -580,13 +516,6 @@ $('#bWipe').onclick=async()=>{if(!confirm('すべての記録と写真をこの�
 $('#fc').innerHTML+=CATS.map(c=>`<option>${c}</option>`).join('');
 ['q','fc','ff'].forEach(id=>$('#'+id).addEventListener('input',()=>{render();fitAll()}));
 $('#bFit').onclick=fitAll;$('#pickX').onclick=endPick;$('#lbX').onclick=()=>$('#lb').close();
-$('#lb').addEventListener('close',()=>{const v=$('#lbVid');v.pause();v.removeAttribute('src');v.load();if(lbU){URL.revokeObjectURL(lbU);lbU=null}});
-/* 静止画／動画の切替：「写真処理」ボタンがどちらの入力を開くかを切り替える */
-function setMode(m){S.mode=m==='video'?'video':'photo';saveS();
-  document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===S.mode)));
-  const a=$('#bAdd');a.htmlFor=S.mode==='video'?'fVid':'fAdd';a.textContent=S.mode==='video'?'動画処理':'写真処理'}
-$('#mode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)});setMode(S.mode);
-$('#fVid').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#hint').addEventListener('click',e=>{if(e.target.id==='hintX')$('#hint').classList.remove('on')});
 if(!window.exifr)toast('EXIF読み取りライブラリを読み込めません（オフライン？）',6000);
 
